@@ -18,7 +18,7 @@ NOISE_GAIN = 1. # volume of pink noise during baseline
 HEART_GAIN = 1. # volume of
 DELAY = .1 # audio delay on delay trials, in seconds
 
-CEDRUS_BOX_SERIAL_NUM = 'FTCGRG4Q'
+CEDRUS_BOX_SERIAL_NUM = 'FTDKOH6W'
 LOG_FIELDS = [
 	'onset', 'duration',
 	'trial', 'event',

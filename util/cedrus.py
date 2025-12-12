@@ -1,6 +1,29 @@
 from serial import Serial
 from psychopy import core
-from ..ports import find_port
+from serial.tools import list_ports
+import re
+
+def print_ports():
+    ports = list_ports.comports()
+    for port, desc, hwid in sorted(ports):
+        print("{}: {} [{}]".format(port, desc, hwid))
+
+def find_port(serial_num):
+    '''
+    finds port handle with given hardware serial number
+    '''
+    ports = list_ports.comports()
+    target_port = None
+    for port, desc, hwid in sorted(ports):
+        sn = re.findall('SER=(\w+)', hwid)
+        if sn:
+            if sn[0] == serial_num:
+                target_port = port
+                break
+    if target_port is None:
+        raise Exception('Serial number %s not found!'%serial_num)
+    else:
+        return target_port
 
 class RBx20:
     '''
@@ -13,7 +36,7 @@ class RBx20:
     baud rates (as set in __init__) match. If switches 3 & 4 are both down,
     the baud rate is 19200.
     '''
-    def __init__(self, serial_num = 'FTCGRG4Q', baudrate = 19200):
+    def __init__(self, serial_num = 'FTDKOH6W', baudrate = 19200):
         self.port = find_port(serial_num)
         self.ser = Serial(self.port, baudrate = baudrate)
         self.rt_clock = core.Clock()
@@ -25,7 +48,7 @@ class RBx20:
         self.rt_clock.reset()
         self.ser.reset_input_buffer() # flush
 
-    def waitKeys(self, timeout = None, reset = True):
+    def waitKeys(self, timeout = None, reset = True, allowed = None):
         '''
         Returns key pressed and reaction time (relative to last reset)
         or None, None if times out
@@ -35,9 +58,14 @@ class RBx20:
         self.ser.timeout = timeout # None is no timeout
         press = self.ser.read(1)
         rt = self.rt_clock.getTime()
-        if press == b'':
-            return None, None
-        key = int(press) # ascii character to key number
+        key = int(press) # key number
+        if not allowed is None:
+            if not key in allowed:
+                return self.waitKeys(
+                    timeout = timeout,
+                    reset = False,
+                    allowed = allowed
+                    )
         return key, rt
 
     def waitPress(self, **kwargs):
@@ -52,54 +80,10 @@ class RBx20:
         return key, rt
 
     def close(self):
-        self.ser.close()
+        try:
+            self.ser.close()
+        except:
+            return None
 
     def __del__(self):
         self.close()
-
-
-class CedrusButtonBox:
-    '''
-    utility class for cedrus response box version >= RB-x30
-
-    In theory, timing should be a bit better than the RBx20 class
-    since timestamps are assigned asyncronously onboard the box.
-
-    This hasn't actually been tested, since I wrote it not realizing my
-    RB-620 button box didn't use the same XID protocol as the newer boxes.
-    It's here in case it helps anyone ¯\_(ツ)_/¯
-    '''
-    def __init__(self):
-        from pyxid2 import get_xid_devices
-        devices = get_xid_devices()
-        assert(devices[0].is_response_device())
-        self.dev = devices[0] # assume there's only one
-        self.dev.reset_base_timer()
-        self.reset()
-
-    def reset(self):
-        '''
-        resets reaction time clock and flushes input buffer
-        '''
-        self.dev.reset_rt_timer()
-        self.dev.clear_response_queue()
-
-    def waitPress(self, timeout = float('inf'), reset = True):
-        '''
-        waits for next button press or until timeout
-
-        timeout (float): in seconds
-
-        Returns:
-            (key pressed, response time) if didn't time out;
-            if timed out, returns (None, None)
-        '''
-        if reset:
-            self.reset()
-        t0 = time()
-        while not self.dev.has_response():
-            self.dev.poll_for_response()
-            if time() > t0 + timeout:
-                return None, None
-        resp = dev.get_next_response()
-        return resp['key'], resp['time']
