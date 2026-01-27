@@ -9,8 +9,9 @@ from util.helpers import draw_fixation_cross, collect_response
 
 
 TRIALS_PER_COND = 100
-MIN_TRIAL_DURATION = 2*10. # duration of (baseline + heart sounds) in seconds
-TRIAL_PADDING_MAX = 1.
+MIN_BASELINE_DUR = 10.
+TRIAL_DUR = 20. 
+TRIAL_PADDING_MAX = 1. # padding of baseline duration
 
 TIME_BETWEEN_TRIALS = 5
 
@@ -66,18 +67,18 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 	# setup
 	audio.set_delay(delay)
 	rng = np.random.default_rng(trial_num) # slightly vary duration per trial
-	trial_dur = MIN_TRIAL_DURATION + rng.uniform(0, TRIAL_PADDING_MAX)
+	padding + rng.uniform(0, TRIAL_PADDING_MAX)
 	# start pre-trial baseline interval with pink noise
 	draw_fixation_cross(win)
 	t0 = event_chan.set_value(1.)
 	audio.set_noise_gain(NOISE_GAIN)
-	core.wait(trial_dur/2)
+	core.wait(MIN_BASELINE_DUR + padding)
 	# now begin heart sound playback
 	ev_code = 2. if delay == 0. else 3.
 	t1 = event_chan.set_value(ev_code)
 	audio.set_noise_gain(0.)
 	audio.set_heart_gain(HEART_GAIN)
-	core.wait(trial_dur/2)
+	core.wait(TRIAL_DUR)
 	# stop trial
 	event_chan.set_value(0.)
 	audio.set_heart_gain(0.)
@@ -86,11 +87,11 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 	keys = ['synchronous', 'delayed'] # response options
 	resp = collect_response(win, resp_box, msg, keys,)
 	log.write(
-		onset = t0, duration = trial_dur/2, delay = delay,
+		onset = t0, duration = MIN_BASELINE_DUR + padding, delay = delay,
 		trial = trial_num, event = 'baseline'
 		)
 	log.write(
-		onset = t1, duration = trial_dur/2, delay = delay,
+		onset = t1, duration = TRIAL_DUR, delay = delay,
 		trial = trial_num, event = 'heartbeat',
 		**resp # include participant response fields
 		)
