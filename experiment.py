@@ -85,7 +85,7 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 	# record participant judgment of synchrony & metadata
 	msg = 'Were the heart sounds synchronous to your heartbeat, or delayed?'
 	keys = ['synchronous', 'delayed'] # response options
-	resp = collect_response(win, resp_box, msg, keys,)
+	resp = collect_response(win, resp_box, msg, keys)
 	log.write(
 		onset = t0, duration = MIN_BASELINE_DUR + padding, delay = delay,
 		trial = trial_num, event = 'baseline'
