@@ -14,8 +14,9 @@ TRIAL_PADDING_MAX = 1.
 
 TIME_BETWEEN_TRIALS = 5
 
-NOISE_GAIN = 1. # volume of pink noise during baseline
-HEART_GAIN = 1. # volume of
+# NOTE: volume units not comparable across heart and noise
+NOISE_GAIN = .05 # volume of pink noise during baseline
+HEART_GAIN = 30. # volume of heart sound playback
 DELAY = .1 # audio delay on delay trials, in seconds
 
 CEDRUS_BOX_SERIAL_NUM = 'FTDKOH6W'
@@ -72,7 +73,8 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 	audio.set_noise_gain(NOISE_GAIN)
 	core.wait(trial_dur/2)
 	# now begin heart sound playback
-	t1 = event_chan.set_value(2.)
+	ev_code = 2. if delay == 0. else 3.
+	t1 = event_chan.set_value(ev_code)
 	audio.set_noise_gain(0.)
 	audio.set_heart_gain(HEART_GAIN)
 	core.wait(trial_dur/2)
@@ -115,6 +117,7 @@ win = init_window(
     )
 resp_box = RBx20(serial_num = CEDRUS_BOX_SERIAL_NUM)
 event_chan = EventChannel()
+audio = AuditoryFeedback(driver = 'jack', heart_gain = 0., noise_gain = 0.)
 
 
 ## Pseudo-randomly assign trials to conditions
