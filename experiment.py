@@ -1,25 +1,31 @@
 from psychopy import visual, core
 import numpy as np
+import os
 
 from util.audio import AuditoryFeedback
 from util.labjack import EventChannel
 from util.logging import TSVLogger
 from util.cedrus import RBx20
-from util.helpers import draw_fixation_cross, collect_response
+from util.helpers import (
+	draw_fixation_cross, 
+	collect_response,
+	present_instructions
+	)
 
 
-TRIALS_PER_COND = 100
+TRIALS_PER_COND = 1
 MIN_BASELINE_DUR = 10.
 TRIAL_DUR = 20. 
 TRIAL_PADDING_MAX = 1. # padding of baseline duration
 
-TIME_BETWEEN_TRIALS = 5
+TIME_BETWEEN_TRIALS = .5
 
 # NOTE: volume units not comparable across heart and noise
 NOISE_GAIN = .05 # volume of pink noise during baseline
 HEART_GAIN = 30. # volume of heart sound playback
 DELAY = .1 # audio delay on delay trials, in seconds
 
+SCREEN_SIZE = (1920, 1080)
 CEDRUS_BOX_SERIAL_NUM = 'FTDKOH6W'
 LOG_FIELDS = [
 	'onset', 'duration',
@@ -67,7 +73,7 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 	# setup
 	audio.set_delay(delay)
 	rng = np.random.default_rng(trial_num) # slightly vary duration per trial
-	padding + rng.uniform(0, TRIAL_PADDING_MAX)
+	padding = rng.uniform(0, TRIAL_PADDING_MAX)
 	# start pre-trial baseline interval with pink noise
 	draw_fixation_cross(win)
 	t0 = event_chan.set_value(1.)
@@ -103,16 +109,14 @@ def trial(trial_num, delay, win, audio, resp_box, event_chan, log):
 # first, experimenter inputs subject identifier from Terminal
 sub_num = int(input("Enter subject number: "))
 sub_id = '%02d'%sub_num # string-formatted subject ID
-if os.path.exists(sub_dir):
-    raise Exception('%s already exists!'%sub_dir)
 # then we initialize helper objects
 log = TSVLogger(
 	sub_id, 'heartbeatDiscrimination',
-	LOG_FIELDS, dir = 'logs'
+	LOG_FIELDS, dir = 'logs' # raises exception is subject exists already
 	)
-win = init_window(
+win = visual.Window(
     size = SCREEN_SIZE,
-    units = 'pix',
+    units = 'norm',
     screen = -1,
     allowGUI = False
     )
@@ -125,6 +129,8 @@ audio = AuditoryFeedback(driver = 'jack', heart_gain = 0., noise_gain = 0.)
 rng = np.random.default_rng(sub_num)
 conditions = TRIALS_PER_COND*['synchronous'] + TRIALS_PER_COND*['delayed']
 rng.shuffle(conditions)
+
+present_instructions(win, resp_box)
 
 ## Run experiment
 for i, condition in enumerate(conditions):
