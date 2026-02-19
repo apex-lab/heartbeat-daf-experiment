@@ -13,7 +13,7 @@ from util.helpers import (
 	)
 
 
-TRIALS_PER_COND = 1
+TRIALS_PER_COND = 80
 MIN_BASELINE_DUR = 10.
 TRIAL_DUR = 20. 
 TRIAL_PADDING_MAX = 1. # padding of baseline duration
@@ -23,7 +23,7 @@ TIME_BETWEEN_TRIALS = .5
 # NOTE: volume units not comparable across heart and noise
 NOISE_GAIN = .05 # volume of pink noise during baseline
 HEART_GAIN = 30. # volume of heart sound playback
-DELAY = .1 # audio delay on delay trials, in seconds
+DELAY = .050 # audio delay on delay trials, in seconds
 
 SCREEN_SIZE = (1920, 1080)
 CEDRUS_BOX_SERIAL_NUM = 'FTDKOH6W'
