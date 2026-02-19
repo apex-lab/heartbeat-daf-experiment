@@ -13,7 +13,7 @@ from util.helpers import (
 	)
 
 
-TRIALS_PER_COND = 80
+TRIALS_PER_COND = 50
 MIN_BASELINE_DUR = 10.
 TRIAL_DUR = 20. 
 TRIAL_PADDING_MAX = 1. # padding of baseline duration
